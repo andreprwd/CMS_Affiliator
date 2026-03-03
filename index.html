@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Affiliate Pro Engine - Cloud Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; }
+        .product-card { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease; }
+        .product-card:hover { transform: translateY(-8px); }
+        .sold-out-overlay { background: rgba(0,0,0,0.4); backdrop-filter: blur(2px); }
+        ::-webkit-scrollbar { height: 6px; width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .mode-switch { position: relative; width: 56px; height: 30px; background: #e2e8f0; border-radius: 999px; cursor: pointer; transition: all 0.4s ease; border: 1px solid rgba(0,0,0,0.05); }
+        .dark .mode-switch { background: #334155; border-color: #475569; }
+        .mode-dot { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; background: #ffffff; border-radius: 50%; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .dark .mode-dot { transform: translateX(26px); background: #1e293b; color: #fbbf24; }
+        .category-nav-item { position: relative; transition: all 0.3s ease; white-space: nowrap; cursor: pointer; }
+        .category-nav-item::after { content: ''; position: absolute; bottom: -4px; left: 50%; width: 0; height: 2.5px; background: #4f46e5; transition: all 0.3s ease; transform: translateX(-50%); border-radius: 99px; }
+        .category-nav-item.active-category::after { width: 100%; }
+        .category-nav-item.active-category { color: #4f46e5; font-weight: 800; }
+        .dark .category-nav-item.active-category { color: #818cf8; }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300 min-h-screen">
+
+    <!-- Navbar -->
+    <nav class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-800 sticky top-0 z-[60]">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-lg">
+                    <i data-lucide="package" class="w-5 h-5"></i>
+                </div>
+                <span class="text-xl font-extrabold tracking-tighter italic text-slate-800 dark:text-white">Affiliate<span class="text-indigo-600"> Pro Engine</span></span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div onclick="toggleDarkMode()" class="mode-switch flex items-center">
+                    <div class="mode-dot">
+                        <i data-lucide="sun" class="w-3.5 h-3.5 block dark:hidden text-slate-500"></i>
+                        <i data-lucide="moon" class="w-3.5 h-3.5 hidden dark:block text-amber-400"></i>
+                    </div>
+                </div>
+                <button id="adminBtn" class="text-slate-300 dark:text-slate-600 hover:text-indigo-600 p-2 transition-colors">
+                    <i data-lucide="lock" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div id="mainView">
+        <header class="max-w-7xl mx-auto pt-10 px-4">
+            <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 rounded-[3rem] p-8 md:p-14 text-center text-white relative shadow-2xl overflow-hidden">
+                <div class="relative z-10 max-w-2xl mx-auto">
+                    <h1 class="text-3xl md:text-5xl font-black mb-4 tracking-tight uppercase italic">Galeri Produk</h1>
+                    <p class="text-indigo-100 mb-8 font-medium italic opacity-90">Temukan produk impian Anda!</p>
+                    <div class="relative group mb-2">
+                        <div class="absolute inset-y-0 left-6 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="search" class="w-6 h-6 transition-colors"></i>
+                        </div>
+                        <input type="text" id="searchInput" placeholder="Cari nomor (0001) atau nama produk..." class="w-full pl-16 pr-8 py-6 rounded-[2.5rem] bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none font-bold text-lg">
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 mt-8 sticky top-16 z-50 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4">
+                <div id="categoryNavbar" class="flex items-center justify-start md:justify-center gap-8 md:gap-14 overflow-x-auto hide-scrollbar py-4 px-4 min-w-full uppercase text-sm font-extrabold text-slate-500">
+                    <button onclick="filterCategory('All')" class="category-nav-item active-category" data-category="All">Semua</button>
+                    <button onclick="filterCategory('Elektronik')" class="category-nav-item" data-category="Elektronik">Elektronik</button>
+                    <button onclick="filterCategory('Fashion')" class="category-nav-item" data-category="Fashion">Fashion</button>
+                    <button onclick="filterCategory('Rumah Tangga')" class="category-nav-item" data-category="Rumah Tangga">Rumah Tangga</button>
+                    <button onclick="filterCategory('Kesehatan')" class="category-nav-item" data-category="Kesehatan">Kesehatan</button>
+                    <button onclick="filterCategory('Kecantikan')" class="category-nav-item" data-category="Kecantikan">Kecantikan</button>
+                    <button onclick="filterCategory('Hobi')" class="category-nav-item" data-category="Hobi">Hobi</button>
+                    <button onclick="filterCategory('Lainnya')" class="category-nav-item" data-category="Lainnya">Lainnya</button>
+                </div>
+            </div>
+        </div>
+
+        <main class="max-w-7xl mx-auto px-4 py-12">
+            <div id="adminBar" class="hidden mb-10 flex flex-wrap gap-4 justify-between items-center bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/40 rounded-2xl flex items-center justify-center text-indigo-600 shadow-inner"><i data-lucide="database"></i></div>
+                    <div>
+                        <p class="text-slate-400 text-xs font-bold uppercase tracking-wider">Mode Admin</p>
+                        <p class="text-slate-900 dark:text-white font-black text-xl leading-none" id="productCount">0 Produk</p>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="openModal('add')" class="bg-indigo-600 text-white flex items-center gap-2 px-8 py-4 rounded-2xl font-black hover:bg-indigo-700 transition active:scale-95 shadow-lg">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i> Tambah Produk
+                    </button>
+                    <button onclick="logoutAdmin()" class="bg-red-500 text-white p-4 rounded-2xl font-black hover:bg-red-600 transition active:scale-95 shadow-lg">
+                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="productGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
+                <!-- Produk akan dimuat di sini oleh JS -->
+            </div>
+
+            <div id="noResults" class="hidden py-32 text-center animate-in fade-in">
+                <div class="bg-slate-100 dark:bg-slate-900 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-300 dark:text-slate-800">
+                    <i data-lucide="search-x" class="w-12 h-12"></i>
+                </div>
+                <h3 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Produk Tidak Ditemukan</h3>
+            </div>
+        </main>
+    </div>
+
+    <!-- Login Form -->
+    <div id="loginView" class="hidden min-h-[80vh] flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 p-10 rounded-[2.5rem] shadow-2xl w-full max-w-md border border-slate-100 dark:border-slate-800">
+            <div class="text-center mb-8">
+                <h1 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Admin Access</h1>
+                <p class="text-slate-400 dark:text-slate-500 text-sm">Masuk untuk mengelola produk cloud</p>
+            </div>
+            <div id="loginError" class="hidden mb-4 p-4 bg-red-50 dark:bg-red-950/30 text-red-500 dark:text-red-400 rounded-2xl text-xs font-bold text-center border border-red-100 dark:border-red-900">Kata laluan salah!</div>
+            <div class="space-y-4">
+                <input type="password" id="loginPassword" class="w-full px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border-none focus:ring-2 focus:ring-indigo-600 outline-none transition font-bold" placeholder="Kata Laluan Admin">
+                <button onclick="attemptLogin()" class="w-full bg-slate-900 dark:bg-indigo-600 text-white py-4 rounded-2xl font-black shadow-xl hover:bg-indigo-700 transition">Buka Papan Pemuka</button>
+                <button onclick="showView('main')" class="w-full text-slate-400 text-sm font-bold pt-2">Kembali ke Beranda</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Form -->
+    <div id="productModal" class="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-md z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-[3rem] w-full max-w-xl shadow-2xl animate-in zoom-in overflow-hidden border border-transparent dark:border-slate-800">
+            <div class="p-8 border-b dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
+                <h2 id="modalTitle" class="text-2xl font-black italic tracking-tighter text-slate-800 dark:text-white">Manajemen Produk</h2>
+                <button onclick="closeModal()" class="bg-white dark:bg-slate-800 p-2.5 rounded-full text-slate-400 shadow-sm transition"><i data-lucide="x"></i></button>
+            </div>
+            
+            <div id="productForm" class="p-8 space-y-5 max-h-[75vh] overflow-y-auto">
+                <input type="hidden" id="productId">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Link Affiliate</label>
+                        <div class="flex gap-2 mt-1">
+                            <input type="text" id="link" required class="flex-grow px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-indigo-600 outline-none transition font-medium text-slate-900 dark:text-white" placeholder="Link Shopee / Tiktok...">
+                            <button type="button" onclick="fetchMeta()" id="btnFetch" class="bg-indigo-600 text-white px-6 rounded-2xl font-black text-[10px] uppercase flex items-center gap-2 hover:bg-indigo-700 transition shrink-0">
+                                <i data-lucide="zap" class="w-4 h-4" id="fetchIcon"></i> Ambil
+                            </button>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Nama Produk</label>
+                        <input type="text" id="name" required class="w-full px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border-none focus:ring-2 focus:ring-indigo-600 outline-none mt-1 font-bold shadow-inner">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Harga</label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">Rp</span>
+                            <input type="text" id="priceInput" required class="w-full pl-11 pr-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border-none focus:ring-2 focus:ring-indigo-600 outline-none mt-1 font-bold shadow-inner" placeholder="0">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Kategori</label>
+                        <select id="category" required class="w-full px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border-none focus:ring-2 focus:ring-indigo-600 outline-none mt-1 font-bold shadow-inner cursor-pointer uppercase text-xs">
+                            <option value="Elektronik">Elektronik</option>
+                            <option value="Fashion">Fashion</option>
+                            <option value="Rumah Tangga">Rumah Tangga</option>
+                            <option value="Kesehatan">Kesehatan</option>
+                            <option value="Kecantikan">Kecantikan</option>
+                            <option value="Hobi">Hobi</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">URL Foto Produk</label>
+                        <div class="flex gap-3 items-center mt-1">
+                            <input type="text" id="media_url" required oninput="updatePreview(this.value)" class="flex-grow px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border-none focus:ring-2 focus:ring-indigo-600 outline-none transition shadow-inner" placeholder="https://...">
+                            <div class="w-14 h-14 bg-slate-100 dark:bg-slate-800 rounded-2xl overflow-hidden shrink-0 border border-slate-100 dark:border-slate-700 shadow-inner flex items-center justify-center">
+                                <img id="preview-img" src="" class="w-full h-full object-cover hidden">
+                                <i data-lucide="image" class="text-slate-300 dark:text-slate-700 w-6 h-6" id="preview-placeholder"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Format</label>
+                        <select id="media_type" class="w-full px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border-none text-xs font-black focus:ring-2 focus:ring-indigo-600 mt-1 cursor-pointer">
+                            <option value="image">Gambar</option>
+                            <option value="video">Video</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Status Stok</label>
+                        <select id="status" class="w-full px-6 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border-none text-xs font-black focus:ring-2 focus:ring-indigo-600 mt-1 cursor-pointer">
+                            <option value="available">Tersedia</option>
+                            <option value="unavailable">Habis</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button onclick="saveProduct()" class="w-full bg-slate-900 dark:bg-indigo-600 text-white py-6 rounded-[2rem] font-black text-lg hover:bg-indigo-700 transition shadow-2xl active:scale-95 transform uppercase tracking-tighter">Simpan Produk ke Cloud</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="py-24 text-center border-t border-slate-100 dark:border-slate-900 bg-white dark:bg-slate-950 mt-20 transition-colors">
+        <p class="text-slate-300 dark:text-slate-800 text-[10px] font-black tracking-[0.4em] uppercase mb-4 italic">Cloud Enabled Engine v3.0</p>
+        <p class="text-slate-500 dark:text-slate-600 text-sm font-bold">Copyright © 2026 Affiliate Pro Engine. Semua Hak Dilindungi.</p>
+    </footer>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, getDocs, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        // Global variables provided by environment
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'affiliate-pro-engine';
+
+        let products = [];
+        let user = null;
+        let isAdmin = localStorage.isAdmin === 'true';
+        let currentFilter = 'All';
+
+        // --- AUTHENTICATION ---
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        onAuthStateChanged(auth, (u) => {
+            user = u;
+            if (user) {
+                loadProducts();
+            }
+        });
+
+        initAuth();
+
+        // --- DATABASE LOGIC ---
+        const loadProducts = () => {
+            const q = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+            onSnapshot(q, (snapshot) => {
+                products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // Sort by Number
+                products.sort((a, b) => parseInt(b.no) - parseInt(a.no));
+                renderProducts();
+                updateUI();
+            }, (err) => console.error("Firestore error:", err));
+        };
+
+        window.saveProduct = async () => {
+            if (!user) return;
+            const name = document.getElementById('name').value;
+            const price = document.getElementById('priceInput').value;
+            const link = document.getElementById('link').value;
+            const media_url = document.getElementById('media_url').value;
+            const media_type = document.getElementById('media_type').value;
+            const category = document.getElementById('category').value;
+            const status = document.getElementById('status').value;
+            const productId = document.getElementById('productId').value;
+
+            if (!name || !link) return alert("Nama dan Link wajib diisi!");
+
+            const data = {
+                name, price, link, media_url, media_type, category, status,
+                updatedAt: new Date().getTime()
+            };
+
+            try {
+                if (productId) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', productId), data);
+                } else {
+                    // Auto Numbering
+                    const lastNo = products.length > 0 ? Math.max(...products.map(p => parseInt(p.no || 0))) : 0;
+                    data.no = String(lastNo + 1).padStart(4, '0');
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'products'), data);
+                }
+                closeModal();
+            } catch (e) {
+                alert("Error saving: " + e.message);
+            }
+        };
+
+        window.deleteProduct = async (id) => {
+            if (confirm("Hapus produk ini?")) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', id));
+            }
+        };
+
+        // --- VIEW & UI LOGIC ---
+        window.renderProducts = () => {
+            const grid = document.getElementById('productGrid');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const noResults = document.getElementById('noResults');
+            
+            grid.innerHTML = '';
+            let filtered = products.filter(p => {
+                const matchesSearch = p.name.toLowerCase().includes(search) || (p.no && p.no.includes(search));
+                const matchesCat = currentFilter === 'All' || p.category === currentFilter;
+                return matchesSearch && matchesCat;
+            });
+
+            if (filtered.length === 0) {
+                noResults.classList.remove('hidden');
+            } else {
+                noResults.classList.add('hidden');
+                filtered.forEach(p => {
+                    const isAvailable = p.status === 'available';
+                    const rawPrice = p.price.replace(/[^0-9]/g, '');
+                    const displayPrice = (rawPrice === '0' || p.price === '0') ? '<span class="text-green-500 font-black italic">GRATIS!</span>' : 'Rp ' + new Intl.NumberFormat('id-ID').format(rawPrice || 0);
+
+                    const card = document.createElement('div');
+                    card.className = `product-item bg-white dark:bg-slate-900 rounded-[2.5rem] overflow-hidden border border-slate-100 dark:border-slate-800 product-card flex flex-col relative group ${!isAvailable ? 'opacity-70' : ''} shadow-sm`;
+                    
+                    card.innerHTML = `
+                        <div class="relative aspect-square bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <img src="${p.media_url}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/600x600?text=Produk'">
+                            <div class="absolute top-4 left-4 z-20">
+                                <span class="bg-slate-900/90 dark:bg-indigo-600/90 backdrop-blur-md text-white text-[10px] font-black px-3 py-1.5 rounded-full border border-white/10">#${p.no || '0000'}</span>
+                            </div>
+                            ${!isAvailable ? `<div class="absolute inset-0 z-30 flex items-center justify-center sold-out-overlay"><span class="bg-white dark:bg-slate-950 px-4 py-2 rounded-xl font-black text-[10px] uppercase">Habis</span></div>` : ''}
+                        </div>
+                        <div class="p-5 md:p-6 flex-grow flex flex-col">
+                            <div class="flex items-start mb-2">
+                                <span class="text-[9px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-lg">${p.category}</span>
+                            </div>
+                            <h3 class="font-bold text-slate-800 dark:text-slate-200 text-sm md:text-base mb-2 line-clamp-2 h-12 leading-tight">${p.no}. ${p.name}</h3>
+                            <div class="text-indigo-600 dark:text-indigo-400 font-black text-xl mb-5">${displayPrice}</div>
+                            ${isAvailable ? `<a href="${p.link}" target="_blank" class="mt-auto w-full bg-slate-900 dark:bg-slate-800 text-white text-center py-4 rounded-2xl text-xs font-black flex items-center justify-center gap-2 hover:bg-indigo-600 transition shadow-lg active:scale-95">BELI <i data-lucide="external-link" class="w-3 h-3"></i></a>` : `<button disabled class="mt-auto w-full bg-slate-200 dark:bg-slate-800 text-slate-400 text-center py-4 rounded-2xl text-xs font-black cursor-not-allowed uppercase">Habis</button>`}
+                        </div>
+                        ${isAdmin ? `
+                        <div class="absolute top-3 right-3 flex flex-col gap-2 z-40 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="editProduct('${p.id}')" class="bg-white dark:bg-slate-800 p-2.5 rounded-full shadow-xl text-blue-600"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                            <button onclick="deleteProduct('${p.id}')" class="bg-white dark:bg-slate-800 p-2.5 rounded-full shadow-xl text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>` : ''}
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+            lucide.createIcons();
+        };
+
+        window.editProduct = (id) => {
+            const p = products.find(x => x.id === id);
+            if (p) {
+                openModal('edit', p);
+            }
+        };
+
+        window.filterCategory = (cat) => {
+            currentFilter = cat;
+            document.querySelectorAll('.category-nav-item').forEach(btn => {
+                btn.classList.toggle('active-category', btn.dataset.category === cat);
+            });
+            renderProducts();
+        };
+
+        window.toggleDarkMode = () => {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.theme = 'light';
+            } else {
+                html.classList.add('dark');
+                localStorage.theme = 'dark';
+            }
+            lucide.createIcons();
+        };
+
+        const updateUI = () => {
+            document.getElementById('adminBar').classList.toggle('hidden', !isAdmin);
+            document.getElementById('productCount').innerText = `${products.length} Produk`;
+            lucide.createIcons();
+        };
+
+        window.attemptLogin = () => {
+            const pass = document.getElementById('loginPassword').value;
+            if (pass === "admin123") {
+                isAdmin = true;
+                localStorage.isAdmin = 'true';
+                showView('main');
+                updateUI();
+                renderProducts();
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        };
+
+        window.logoutAdmin = () => {
+            isAdmin = false;
+            localStorage.isAdmin = 'false';
+            updateUI();
+            renderProducts();
+        };
+
+        window.showView = (view) => {
+            document.getElementById('mainView').classList.toggle('hidden', view !== 'main');
+            document.getElementById('loginView').classList.toggle('hidden', view !== 'login');
+        };
+
+        document.getElementById('adminBtn').addEventListener('click', () => {
+            if (isAdmin) showView('main'); else showView('login');
+        });
+
+        document.getElementById('searchInput').addEventListener('input', renderProducts);
+
+        // Price Input Formatting
+        document.getElementById('priceInput').addEventListener('input', function(e) {
+            let value = this.value.replace(/[^0-9]/g, '');
+            if (value === '') this.value = '';
+            else this.value = new Intl.NumberFormat('id-ID').format(value);
+        });
+
+        // --- FETCH LOGIC ---
+        window.fetchMeta = async () => {
+            const url = document.getElementById('link').value;
+            if (!url) return alert("Tempel link dulu!");
+            const icon = document.getElementById('fetchIcon');
+            icon.classList.add('animate-spin');
+            
+            try {
+                // Using the conversation-provided logic proxy via current path
+                const response = await fetch(`${window.location.pathname}?fetch_url=${encodeURIComponent(url)}`);
+                const data = await response.json();
+                if (data.title) document.getElementById('name').value = data.title;
+                if (data.image) {
+                    document.getElementById('media_url').value = data.image;
+                    updatePreview(data.image);
+                }
+                if (!data.title && !data.image) alert("Bot terproteksi, isi manual ya!");
+            } catch (e) {
+                console.error(e);
+            } finally {
+                icon.classList.remove('animate-spin');
+            }
+        };
+
+        window.openModal = (mode, data = null) => {
+            const modal = document.getElementById('productModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+
+            if (mode === 'edit' && data) {
+                document.getElementById('modalTitle').innerText = 'Edit Produk #' + data.no;
+                document.getElementById('productId').value = data.id;
+                document.getElementById('name').value = data.name;
+                document.getElementById('link').value = data.link;
+                document.getElementById('media_url').value = data.media_url;
+                document.getElementById('media_type').value = data.media_type;
+                document.getElementById('category').value = data.category;
+                document.getElementById('status').value = data.status;
+                const price = data.price.replace(/[^0-9]/g, '');
+                document.getElementById('priceInput').value = price ? new Intl.NumberFormat('id-ID').format(price) : '';
+                updatePreview(data.media_url);
+            } else {
+                document.getElementById('modalTitle').innerText = 'Tambah Produk Cloud';
+                document.getElementById('productId').value = '';
+                document.getElementById('name').value = '';
+                document.getElementById('link').value = '';
+                document.getElementById('media_url').value = '';
+                document.getElementById('priceInput').value = '';
+                updatePreview('');
+            }
+        };
+
+        window.closeModal = () => {
+            document.getElementById('productModal').classList.add('hidden');
+            document.getElementById('productModal').classList.remove('flex');
+            document.body.style.overflow = 'auto';
+        };
+
+        window.updatePreview = (url) => {
+            const img = document.getElementById('preview-img');
+            const placeholder = document.getElementById('preview-placeholder');
+            if (url && url.startsWith('http')) {
+                img.src = url;
+                img.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                img.onerror = () => { img.classList.add('hidden'); placeholder.classList.remove('hidden'); };
+            } else {
+                img.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+            }
+        };
+    </script>
+</body>
+</html>
